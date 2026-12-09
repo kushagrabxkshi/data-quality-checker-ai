@@ -19,10 +19,16 @@ python -m pip install ".[app]"
 streamlit run app.py
 ```
 
-The app's optional Flan-T5 suggestion model is downloaded from Hugging Face when
-you first request a suggestion and then runs locally. The prompt contains only
-column names and missing-value counts, not cell values. CSV analysis and cleaning
-run locally; the app does not upload the dataset.
+To enable the optional local AI suggestion:
+
+```bash
+python -m pip install ".[app,ai]"
+```
+
+The Flan-T5 model is downloaded from Hugging Face when you first request a
+suggestion and then runs locally. The prompt contains only column names and
+missing-value counts, not cell values. CSV analysis and cleaning run locally;
+the app does not upload the dataset.
 
 ## Command line
 
@@ -51,6 +57,13 @@ changing or writing data.
 The JSON report includes the source path, row and column counts, missing-value
 counts, duplicate count, and inferred column types. When cleaning is requested,
 it also records the output path and number of rows removed.
+
+In the Streamlit app, the cleaned preview stays available while you review it
+and download it, and you can download the analysis as JSON. If the tool does
+not fit your workflow, please open a
+[workflow feedback issue](https://github.com/kushagrabxkshi/data-quality-checker-ai/issues/new?template=workflow-feedback.yml).
+Describe the task and expected result, but do not attach private or sensitive
+datasets.
 
 ## Python API
 

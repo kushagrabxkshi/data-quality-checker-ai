@@ -25,6 +25,15 @@ class DataManagerTests(unittest.TestCase):
             },
         )
 
+    def test_analysis_handles_bom_and_quoted_commas_in_csv(self):
+        manager = DataManager(
+            io.StringIO("\ufeffname,note\nAda,\"likes tea, coffee\"\n,ok\n")
+        )
+
+        self.assertEqual(manager.df.columns.tolist(), ["name", "note"])
+        self.assertEqual(manager.df.loc[0, "note"], "likes tea, coffee")
+        self.assertEqual(manager.analyze_issues()["missing"], {"name": 1})
+
     def test_cleaning_uses_provided_fill_values_and_drops_blank_duplicates(self):
         manager = DataManager(
             io.StringIO("name,score\nAda,\nAda,\n,\n")
@@ -84,6 +93,19 @@ class CommandLineTests(unittest.TestCase):
 
             self.assertEqual(error.exception.code, 2)
             self.assertEqual(source.read_text(encoding="utf-8"), "name\nAda\n")
+
+    def test_cli_reports_empty_csv_without_writing_outputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "empty.csv"
+            report = Path(directory) / "report.json"
+            source.write_text("", encoding="utf-8")
+
+            with contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    main([str(source), "--report", str(report)])
+
+            self.assertEqual(error.exception.code, 2)
+            self.assertFalse(report.exists())
 
 
 if __name__ == "__main__":
