@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-quality-checker-ai"
+version = "0.2.0"
+description = "A local-first CSV quality checker with an optional local AI suggestion."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["pandas>=2.2,<4"]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.35", "transformers>=4.41", "torch>=2.3"]
+
+[project.scripts]
+data-quality-check = "data_logic:main"
+
+[tool.setuptools]
+py-modules = ["data_logic"]
