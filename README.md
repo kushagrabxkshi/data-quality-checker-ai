@@ -130,3 +130,7 @@ This is a strict profile. Blank targets may be intentional for other scoring met
 ### Optional reproduction
 
 In a separate Python 3.12 environment install inspect-ai==0.3.299 and run python verify_inspect.py here. It uses local synthetic inputs, no inference or network requests. C means correct and I means incorrect. Inspect may change in later versions. This reproduces known issues [5525](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5525) and [5474](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5474). No Inspect code was modified.
+
+## Comparing AI evaluations
+
+[Check whether a different answer key changed the winner](tools/score_audit/README.md) using two saved Inspect AI logs. The optional standalone tool includes a local five-question demo and makes no model calls.
