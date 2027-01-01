@@ -81,7 +81,13 @@ def main(argv: list[str] | None = None) -> int:
         default="Unknown",
         help="value used for missing text cells when cleaning (default: Unknown)",
     )
+    parser.add_argument(
+        "--eval-check", action="store_true",
+        help="check single-answer input,target CSVs without cleaning or inferring types",
+    )
     args = parser.parse_args(argv)
+    if args.eval_check and args.cleaned_output is not None:
+        parser.error("--eval-check is read-only and cannot be combined with --cleaned-output")
 
     for output_path in (args.report, args.cleaned_output):
         if output_path is not None and _same_path(args.csv_file, output_path):
@@ -94,6 +100,18 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--report and --cleaned-output must use different paths")
 
     try:
+        if args.eval_check:
+            from eval_check import check
+
+            result = check(args.csv_file)
+            output = json.dumps(result, indent=2)
+            if args.report is None:
+                print(output)
+            else:
+                with args.report.open("x", encoding="utf-8") as destination:
+                    destination.write(output + "\n")
+            return 0 if result["ok"] else 1
+
         manager = DataManager(args.csv_file)
         report: dict[str, object] = {
             "source": str(args.csv_file),
