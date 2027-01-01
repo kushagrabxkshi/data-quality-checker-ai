@@ -102,3 +102,31 @@ business domain or decide which cleaning policy is appropriate.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Check evaluation CSVs before scoring
+
+Use `--eval-check` for a read-only check of UTF-8 comma-separated files with one plain-text input and target per row and an optional id column.
+
+### Run locally
+
+Use Python 3.10 or later in a virtual environment.
+
+```sh
+python -m pip install .
+data-quality-check demo.csv --eval-check
+python -m unittest discover -s tests -v
+```
+
+The demo intentionally returns 1. It has two missing answers and a repeated ID. Exit 0 means the file passed the structural checks. Exit 2 means invalid arguments or an I/O problem. Use --report with a new path for JSON output. The mode rejects --cleaned-output. It does not call an AI service. A report contains physical line numbers ending each record, field identifiers and codes, without cell values.
+
+### Why this matters
+
+On the demo file, the existing optional cleaner inferred numeric values, removed a repeated row and changed NA and 007. Those steps can be useful in a spreadsheet but can alter a benchmark. The new mode parses raw text before pandas gets involved and leaves corrections to the dataset owner. Fix missing targets from the answer key, check repeated IDs against the source and inspect malformed quotes. Avoid inserting guessed answers. A BOM warning means some loaders need explicit UTF-8-SIG decoding.
+
+### Limits
+
+This is a strict profile. Blank targets may be intentional for other scoring methods. Custom field mappings, JSON lists of answers, semantic correctness, normalization of IDs and other delimiters are outside scope. IDs are compared literally. The Python CSV parser has a field-size limit and cannot detect every malformed export. A header error stops row checks. Findings and unique IDs consume memory. A passing result does not certify compatibility with every loader.
+
+### Optional reproduction
+
+In a separate Python 3.12 environment install inspect-ai==0.3.299 and run python verify_inspect.py here. It uses local synthetic inputs, no inference or network requests. C means correct and I means incorrect. Inspect may change in later versions. This reproduces known issues [5525](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5525) and [5474](https://github.com/UKGovernmentBEIS/inspect_ai/issues/5474). No Inspect code was modified.
