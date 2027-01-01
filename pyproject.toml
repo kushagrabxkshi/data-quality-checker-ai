@@ -19,4 +19,4 @@ ai = ["transformers>=4.41", "torch>=2.3"]
 data-quality-check = "data_logic:main"
 
 [tool.setuptools]
-py-modules = ["data_logic"]
+py-modules = ["data_logic", "eval_check"]
