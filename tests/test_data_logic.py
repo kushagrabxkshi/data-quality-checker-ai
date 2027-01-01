@@ -14,12 +14,15 @@ class DataManagerTests(unittest.TestCase):
             io.StringIO("name,score\nAda,10\n,10\nAda,10\n")
         )
 
+        # pandas 3 infers str for text where pandas 2 inferred object.
+        name_type = str(manager.df["name"].dtype)
+        self.assertIn(name_type, ("object", "str"))
         self.assertEqual(
             manager.analyze_issues(),
             {
                 "missing": {"name": 1},
                 "duplicates": 1,
-                "types": {"name": "object", "score": "int64"},
+                "types": {"name": name_type, "score": "int64"},
                 "rows": 3,
                 "cols": 2,
             },
