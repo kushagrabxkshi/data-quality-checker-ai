@@ -28,6 +28,31 @@ class TestAudit(unittest.TestCase):
         self.assertEqual(result["shared_nonblank"], {"A":[1,3],"B":[2,3],"leader":"B"})
         self.assertTrue(result["leader_changed"])
 
+    def test_tie_can_hide_disagreement(self):
+        a = self.read(sample(), sample(epoch=2, value="I"))
+        b = self.read(sample(epoch=2), sample(value="I"))
+        result = summarize(a, b)
+        self.assertEqual(result["shared_nonblank"]["leader"], "tie")
+        self.assertEqual(result["paired_counts"], {
+            "both_correct": 0, "only_a": 1, "only_b": 1, "both_wrong": 0
+        })
+        self.assertNotIn("rows", result)
+        self.assertEqual(summarize(a, b, show_ids=True)["rows"], [
+            {"id": 1, "epoch": 1, "outcome": "only_a"},
+            {"id": 1, "epoch": 2, "outcome": "only_b"},
+        ])
+
+    def test_details_exclude_changed_and_missing_rows_from_counts(self):
+        a = {(1, 1): ("one", False, 1), ("1", 1): ("two", False, 0),
+             (3, 1): ("x", True, 1), (4, 1): ("y", False, 1)}
+        b = {**a, (4, 1): ("z", False, 0), (5, 1): ("a", False, 0)}
+        result = summarize(a, b, show_ids=True)
+        self.assertEqual([row["outcome"] for row in result["rows"]],
+                         ["both_correct", "both_wrong", "blank_reference",
+                          "input_choices_or_target_changed", "unpaired"])
+        self.assertEqual(sum(result["paired_counts"].values()), 2)
+        self.assertEqual(sum(result["excluded"].values()), 3)
+
     def test_changed(self):
         result = summarize(self.read(sample()), self.read(sample(target="y")))
         self.assertIsNone(result["shared_nonblank"])

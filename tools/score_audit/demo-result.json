@@ -1,4 +1,10 @@
 {
+  "paired_counts": {
+    "both_correct": 1,
+    "only_a": 0,
+    "only_b": 1,
+    "both_wrong": 1
+  },
   "recorded": {
     "A": [
       3,
