@@ -102,3 +102,7 @@ business domain or decide which cleaning policy is appropriate.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Comparing AI evaluations
+
+[Check whether a different answer key changed the winner](tools/score_audit/README.md) using two saved Inspect AI logs. The optional standalone tool includes a local five-question demo and makes no model calls.

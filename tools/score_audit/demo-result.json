@@ -1,0 +1,28 @@
+{
+  "recorded": {
+    "A": [
+      3,
+      5
+    ],
+    "B": [
+      2,
+      5
+    ],
+    "leader": "A"
+  },
+  "shared_nonblank": {
+    "A": [
+      1,
+      3
+    ],
+    "B": [
+      2,
+      3
+    ],
+    "leader": "B"
+  },
+  "excluded": {
+    "blank_reference": 2
+  },
+  "leader_changed": true
+}
