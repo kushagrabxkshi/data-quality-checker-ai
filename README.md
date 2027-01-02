@@ -134,3 +134,9 @@ In a separate Python 3.12 environment install inspect-ai==0.3.299 and run python
 ## Comparing AI evaluations
 
 [Check whether a different answer key changed the winner](tools/score_audit/README.md) using two saved Inspect AI logs. The optional standalone tool includes a local five-question demo and makes no model calls.
+
+[Download the offline Score Audit viewer](https://github.com/kushagrabxkshi/data-quality-checker-ai/raw/refs/heads/main/tools/score_audit/viewer.html?download=1) and open the saved HTML file in a browser. If you see source code, save the file as `viewer.html`. No installation is required. Two runs scored 15/30 each, yet disagreed on ten questions. Try **Different years** to see why matching IDs alone can be misleading.
+
+The viewer includes aggregate counts for all 153 pairs of 18 [public AIME runs](https://huggingface.co/datasets/jeqcho/llm-ensembles-13-inspect-evals-validation/tree/826a22554141b4a3a33c3c84ec1a882020cf6cec). To try your own data, save the CLI's JSON output and choose **Open JSON**. Use aggregate reports under 2 MB. The viewer displays shared scores and exclusions, ignores sample IDs and makes no network requests. It does not read raw .eval files. To report a problem, [open an issue](https://github.com/kushagrabxkshi/data-quality-checker-ai/issues/new) with synthetic counts and the expected outcome. Keep private files local.
+
+OpenAI Codex developed and tested the viewer. Run `node tools/score_audit/test_viewer.cjs` to check the comparisons and JSON handling.
