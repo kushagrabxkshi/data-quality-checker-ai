@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Score Audit · Compare saved runs</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f5f4ee;color:#172f35;margin:0;font:16px/1.5 system-ui,sans-serif}
+main{width:min(830px,94%);margin:4vh auto}
+header,.line,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font:700 13px monospace;letter-spacing:.09em;border-bottom:2px solid;padding-bottom:14px}
+h1{font:normal clamp(32px,6vw,52px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:28px 0 14px}
+nav{justify-content:flex-start;margin:18px 0}
+button,select,.upload{border:1px solid #9cadad;background:white;color:inherit;border-radius:7px;padding:9px 12px;font:inherit;cursor:pointer}
+button:hover,.upload:hover,.upload:focus-within{background:#d8eae4}
+.upload{position:relative}
+input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+label.picker{flex:1;min-width:215px;font-weight:600}
+select{width:100%;margin:5px 0 14px}
+article{background:white;border:1px solid #d7ddda;border-radius:14px;padding:clamp(16px,4vw,32px)}
+h2{margin:0;font-size:clamp(22px,4vw,31px);line-height:1.25}
+#bar{display:flex;overflow:hidden;border-radius:6px;height:32px;margin:24px 0 12px}
+#key{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+strong{font-size:24px;display:block}
+#key div{border-left:5px solid;padding-left:10px}
+footer,details,#note{font-size:14px;color:#435961;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600}
+footer{margin-top:20px}
+#err{color:#922909}
+</style>
+<main>
+<header><span>SCORE AUDIT</span><span>OFFLINE / C &amp; I</span></header>
+<h1>How often did the runs disagree?</h1>
+<p>Explore 153 comparisons from 18 public AIME runs, or open a local Score Audit JSON report.</p>
+<nav>
+<button id="tie">Equal scores</button><button id="year">Different years</button>
+<label class="upload">Open JSON<input id="upload" type="file" accept=".json,application/json"></label>
+</nav>
+<div class="line">
+<label class="picker">Run A<select id="a"></select></label>
+<label class="picker">Run B<select id="b"></select></label>
+</div>
+<div id="err" role="alert"></div>
+<article aria-live="polite" id="panel">
+<h2 id="headline"></h2>
+<p id="scores"></p>
+<div id="bar" aria-hidden="true"></div>
+<div id="key"></div>
+<p id="note"></p>
+<details><summary>Comparison source</summary><p id="source"></p></details>
+</article>
+<footer>Rows must share an ID, epoch, input, choices and nonblank reference. Check scorer and task settings separately. Counts describe saved outcomes and do not establish statistical significance.
+<p>Public examples use jeqcho’s llm-ensembles-13-inspect-evals-validation on Hugging Face, revision 826a22554141b4a3a33c3c84ec1a882020cf6cec. Run numbers follow filename order within each year. No logs are embedded. Local files stay in this tab.</p></footer>
+</main>
+<script>
+'use strict';
+const files=[
+  "aime2025/2026-04-25T00-54-42-00-00_aime2025_j6mM2vGjzBmLTAN7xqNGGs.eval",
+  "aime2025/2026-04-25T01-00-17-00-00_aime2025_n7YubrcYBZ6Q9TCHhRZzQS.eval",
+  "aime2025/2026-04-25T01-01-21-00-00_aime2025_SsHf96vqQ6aEv3cRKbby7T.eval",
+  "aime2025/2026-04-25T01-01-53-00-00_aime2025_LniyCbSP84AQYgstdFe7jn.eval",
+  "aime2025/2026-04-25T01-03-55-00-00_aime2025_VAeATrX7TcdqLcNXm4y6gP.eval",
+  "aime2025/2026-04-25T01-07-23-00-00_aime2025_Mg2oogpRsRj35xBEjhAvyo.eval",
+  "aime2025/2026-04-25T01-08-26-00-00_aime2025_UkKVmpYXzXmKM8cn6c8CXp.eval",
+  "aime2025/2026-04-25T01-09-23-00-00_aime2025_ipYdaETkJz2UbrSjBEzrJG.eval",
+  "aime2025/2026-04-25T01-34-26-00-00_aime2025_KGHPLEJitjRmMvQceuMwRp.eval",
+  "aime2026/2026-04-25T01-51-24-00-00_aime2026_mcHd5dT5b5uXN4mtmnRZay.eval",
+  "aime2026/2026-04-25T01-52-15-00-00_aime2026_ASig9kW2SzQzA5w6nNXXJP.eval",
+  "aime2026/2026-04-25T01-53-09-00-00_aime2026_ApyMrqHR8NjddBiF5XaeyE.eval",
+  "aime2026/2026-04-25T01-53-40-00-00_aime2026_iHf2UaQAqprzNEDgvjMXn2.eval",
+  "aime2026/2026-04-25T01-54-11-00-00_aime2026_Y3n6Ys7aq87TE8fmBVv6Mi.eval",
+  "aime2026/2026-04-25T01-58-04-00-00_aime2026_RNbQYj5MsMNSympyScoWc5.eval",
+  "aime2026/2026-04-25T01-58-57-00-00_aime2026_expdBCSPsbZfegr9sgCrRm.eval",
+  "aime2026/2026-04-25T01-59-37-00-00_aime2026_KZa9KFM6VjGUn8vGUR85FB.eval",
+  "aime2026/2026-04-25T02-01-51-00-00_aime2026_3WJZwVbXMqYjJigAMkthDd.eval"
+];
+// A, B, both correct, A only, B only, both wrong, changed, unpaired
+const pairs=[
+[0, 1, 1, 5, 1, 23, 0, 0],
+[0, 2, 6, 0, 6, 18, 0, 0],
+[0, 3, 0, 6, 1, 23, 0, 0],
+[0, 4, 6, 0, 14, 10, 0, 0],
+[0, 5, 3, 3, 2, 22, 0, 0],
+[0, 6, 1, 5, 0, 24, 0, 0],
+[0, 7, 1, 5, 4, 20, 0, 0],
+[0, 8, 6, 0, 7, 17, 0, 0],
+[0, 9, 0, 0, 0, 0, 29, 2],
+[0, 10, 0, 0, 0, 0, 29, 2],
+[0, 11, 0, 0, 0, 0, 29, 2],
+[0, 12, 0, 0, 0, 0, 29, 2],
+[0, 13, 0, 0, 0, 0, 29, 2],
+[0, 14, 0, 0, 0, 0, 29, 2],
+[0, 15, 0, 0, 0, 0, 29, 2],
+[0, 16, 0, 0, 0, 0, 29, 2],
+[0, 17, 0, 0, 0, 0, 29, 2],
+[1, 2, 2, 0, 10, 18, 0, 0],
+[1, 3, 0, 2, 1, 27, 0, 0],
+[1, 4, 2, 0, 18, 10, 0, 0],
+[1, 5, 2, 0, 3, 25, 0, 0],
+[1, 6, 1, 1, 0, 28, 0, 0],
+[1, 7, 1, 1, 4, 24, 0, 0],
+[1, 8, 2, 0, 11, 17, 0, 0],
+[1, 9, 0, 0, 0, 0, 29, 2],
+[1, 10, 0, 0, 0, 0, 29, 2],
+[1, 11, 0, 0, 0, 0, 29, 2],
+[1, 12, 0, 0, 0, 0, 29, 2],
+[1, 13, 0, 0, 0, 0, 29, 2],
+[1, 14, 0, 0, 0, 0, 29, 2],
+[1, 15, 0, 0, 0, 0, 29, 2],
+[1, 16, 0, 0, 0, 0, 29, 2],
+[1, 17, 0, 0, 0, 0, 29, 2],
+[2, 3, 1, 11, 0, 18, 0, 0],
+[2, 4, 12, 0, 8, 10, 0, 0],
+[2, 5, 5, 7, 0, 18, 0, 0],
+[2, 6, 1, 11, 0, 18, 0, 0],
+[2, 7, 2, 10, 3, 15, 0, 0],
+[2, 8, 10, 2, 3, 15, 0, 0],
+[2, 9, 0, 0, 0, 0, 29, 2],
+[2, 10, 0, 0, 0, 0, 29, 2],
+[2, 11, 0, 0, 0, 0, 29, 2],
+[2, 12, 0, 0, 0, 0, 29, 2],
+[2, 13, 0, 0, 0, 0, 29, 2],
+[2, 14, 0, 0, 0, 0, 29, 2],
+[2, 15, 0, 0, 0, 0, 29, 2],
+[2, 16, 0, 0, 0, 0, 29, 2],
+[2, 17, 0, 0, 0, 0, 29, 2],
+[3, 4, 1, 0, 19, 10, 0, 0],
+[3, 5, 1, 0, 4, 25, 0, 0],
+[3, 6, 0, 1, 1, 28, 0, 0],
+[3, 7, 1, 0, 4, 25, 0, 0],
+[3, 8, 1, 0, 12, 17, 0, 0],
+[3, 9, 0, 0, 0, 0, 29, 2],
+[3, 10, 0, 0, 0, 0, 29, 2],
+[3, 11, 0, 0, 0, 0, 29, 2],
+[3, 12, 0, 0, 0, 0, 29, 2],
+[3, 13, 0, 0, 0, 0, 29, 2],
+[3, 14, 0, 0, 0, 0, 29, 2],
+[3, 15, 0, 0, 0, 0, 29, 2],
+[3, 16, 0, 0, 0, 0, 29, 2],
+[3, 17, 0, 0, 0, 0, 29, 2],
+[4, 5, 5, 15, 0, 10, 0, 0],
+[4, 6, 1, 19, 0, 10, 0, 0],
+[4, 7, 4, 16, 1, 9, 0, 0],
+[4, 8, 12, 8, 1, 9, 0, 0],
+[4, 9, 0, 0, 0, 0, 29, 2],
+[4, 10, 0, 0, 0, 0, 29, 2],
+[4, 11, 0, 0, 0, 0, 29, 2],
+[4, 12, 0, 0, 0, 0, 29, 2],
+[4, 13, 0, 0, 0, 0, 29, 2],
+[4, 14, 0, 0, 0, 0, 29, 2],
+[4, 15, 0, 0, 0, 0, 29, 2],
+[4, 16, 0, 0, 0, 0, 29, 2],
+[4, 17, 0, 0, 0, 0, 29, 2],
+[5, 6, 1, 4, 0, 25, 0, 0],
+[5, 7, 2, 3, 3, 22, 0, 0],
+[5, 8, 5, 0, 8, 17, 0, 0],
+[5, 9, 0, 0, 0, 0, 29, 2],
+[5, 10, 0, 0, 0, 0, 29, 2],
+[5, 11, 0, 0, 0, 0, 29, 2],
+[5, 12, 0, 0, 0, 0, 29, 2],
+[5, 13, 0, 0, 0, 0, 29, 2],
+[5, 14, 0, 0, 0, 0, 29, 2],
+[5, 15, 0, 0, 0, 0, 29, 2],
+[5, 16, 0, 0, 0, 0, 29, 2],
+[5, 17, 0, 0, 0, 0, 29, 2],
+[6, 7, 1, 0, 4, 25, 0, 0],
+[6, 8, 1, 0, 12, 17, 0, 0],
+[6, 9, 0, 0, 0, 0, 29, 2],
+[6, 10, 0, 0, 0, 0, 29, 2],
+[6, 11, 0, 0, 0, 0, 29, 2],
+[6, 12, 0, 0, 0, 0, 29, 2],
+[6, 13, 0, 0, 0, 0, 29, 2],
+[6, 14, 0, 0, 0, 0, 29, 2],
+[6, 15, 0, 0, 0, 0, 29, 2],
+[6, 16, 0, 0, 0, 0, 29, 2],
+[6, 17, 0, 0, 0, 0, 29, 2],
+[7, 8, 3, 2, 10, 15, 0, 0],
+[7, 9, 0, 0, 0, 0, 29, 2],
+[7, 10, 0, 0, 0, 0, 29, 2],
+[7, 11, 0, 0, 0, 0, 29, 2],
+[7, 12, 0, 0, 0, 0, 29, 2],
+[7, 13, 0, 0, 0, 0, 29, 2],
+[7, 14, 0, 0, 0, 0, 29, 2],
+[7, 15, 0, 0, 0, 0, 29, 2],
+[7, 16, 0, 0, 0, 0, 29, 2],
+[7, 17, 0, 0, 0, 0, 29, 2],
+[8, 9, 0, 0, 0, 0, 29, 2],
+[8, 10, 0, 0, 0, 0, 29, 2],
+[8, 11, 0, 0, 0, 0, 29, 2],
+[8, 12, 0, 0, 0, 0, 29, 2],
+[8, 13, 0, 0, 0, 0, 29, 2],
+[8, 14, 0, 0, 0, 0, 29, 2],
+[8, 15, 0, 0, 0, 0, 29, 2],
+[8, 16, 0, 0, 0, 0, 29, 2],
+[8, 17, 0, 0, 0, 0, 29, 2],
+[9, 10, 3, 0, 2, 25, 0, 0],
+[9, 11, 3, 0, 7, 20, 0, 0],
+[9, 12, 0, 3, 0, 27, 0, 0],
+[9, 13, 3, 0, 12, 15, 0, 0],
+[9, 14, 2, 1, 5, 22, 0, 0],
+[9, 15, 2, 1, 1, 26, 0, 0],
+[9, 16, 1, 2, 0, 27, 0, 0],
+[9, 17, 3, 0, 12, 15, 0, 0],
+[10, 11, 4, 1, 6, 19, 0, 0],
+[10, 12, 0, 5, 0, 25, 0, 0],
+[10, 13, 4, 1, 11, 14, 0, 0],
+[10, 14, 3, 2, 4, 21, 0, 0],
+[10, 15, 2, 3, 1, 24, 0, 0],
+[10, 16, 1, 4, 0, 25, 0, 0],
+[10, 17, 5, 0, 10, 15, 0, 0],
+[11, 12, 0, 10, 0, 20, 0, 0],
+[11, 13, 6, 4, 9, 11, 0, 0],
+[11, 14, 5, 5, 2, 18, 0, 0],
+[11, 15, 3, 7, 0, 20, 0, 0],
+[11, 16, 1, 9, 0, 20, 0, 0],
+[11, 17, 9, 1, 6, 14, 0, 0],
+[12, 13, 0, 0, 15, 15, 0, 0],
+[12, 14, 0, 0, 7, 23, 0, 0],
+[12, 15, 0, 0, 3, 27, 0, 0],
+[12, 16, 0, 0, 1, 29, 0, 0],
+[12, 17, 0, 0, 15, 15, 0, 0],
+[13, 14, 5, 10, 2, 13, 0, 0],
+[13, 15, 3, 12, 0, 15, 0, 0],
+[13, 16, 1, 14, 0, 15, 0, 0],
+[13, 17, 10, 5, 5, 10, 0, 0],
+[14, 15, 2, 5, 1, 22, 0, 0],
+[14, 16, 1, 6, 0, 23, 0, 0],
+[14, 17, 7, 0, 8, 15, 0, 0],
+[15, 16, 1, 2, 0, 27, 0, 0],
+[15, 17, 3, 0, 12, 15, 0, 0],
+[16, 17, 1, 0, 14, 15, 0, 0]
+];
+const fields=['both_correct','only_a','only_b','both_wrong'];
+const reasons=['input_choices_or_target_changed','unpaired','blank_reference'];
+function example(a,b){
+  if(a<0||b<0||a===b) throw Error('Choose two different runs.');
+  const pair=pairs.find(([i,j])=>i===Math.min(a,b)&&j===Math.max(a,b));
+  const [,,both,x,y,wrong,changed,unpaired]=pair;
+  return {counts:[both,a<b?x:y,a<b?y:x,wrong],drops:[changed,unpaired,0],
+          source:'A — '+files[a]+' · B — '+files[b]};
+}
+function local(data){
+  const counts=fields.map(k=>data.paired_counts[k]);
+  const drops=reasons.map(k=>Object.hasOwn(data.excluded,k)?data.excluded[k]:0);
+  if(Object.keys(data.excluded).some(k=>!reasons.includes(k))||
+     [...counts,...drops].some(n=>!Number.isSafeInteger(n)||n<0||n>1e9)) throw Error();
+  const [both,x,y,wrong]=counts, n=both+x+y+wrong;
+  const s=data.shared_nonblank;
+  if(n ? s.A[0]!==both+x||s.B[0]!==both+y||s.A[1]!==n||s.B[1]!==n : s!==null) throw Error();
+  return {counts,drops,source:'Local JSON · Aggregate fields only. Sample IDs are ignored.'};
+}
+const el=id=>document.getElementById(id);
+function render({counts,drops,source}){
+  const [both,x,y,wrong]=counts, n=both+x+y+wrong;
+  el('err').textContent='';
+  el('panel').hidden=false;
+  el('headline').textContent=n ? 'Disagreements · '+(x+y)+' of '+n+' comparable rows' : 'No comparable rows';
+  el('scores').textContent=n ? 'On shared rows, A scored '+(both+x)+'/'+n+' and B scored '+(both+y)+'/'+n+'.' : 'A score comparison would be misleading.';
+  el('bar').replaceChildren();
+  el('key').replaceChildren();
+  el('bar').style.display=n?'flex':'none';
+  counts.forEach((value,i)=>{
+    const color=['#136c63','#4656a3','#c05a24','#758388'][i];
+    const segment=document.createElement('div');
+    segment.style.background=color;
+    segment.style.flex=String(value);
+    el('bar').append(segment);
+    const cell=document.createElement('div'),number=document.createElement('strong');
+    cell.style.borderColor=color;
+    number.textContent=value;
+    cell.append(number,['Both correct','Only A','Only B','Both wrong'][i]);
+    el('key').append(cell);
+  });
+  el('note').textContent='Excluded rows · '+drops[0]+' changed content · '+drops[1]+' unpaired · '+drops[2]+' blank reference';
+  el('source').textContent=source;
+}
+let version=0;
+function fail(message){el('panel').hidden=true;el('err').textContent=message}
+function choose(a,b){
+  version++;
+  el('a').value=a;el('b').value=b;
+  try{render(example(a,b))}catch{fail('Choose two different runs.')}
+}
+for(const id of ['a','b']){
+  files.forEach((file,i)=>el(id).add(new Option('AIME '+file.slice(4,8)+' · Run '+(1+i%9),i)));
+  el(id).onchange=()=>choose(el('a').selectedIndex,el('b').selectedIndex);
+}
+el('tie').onclick=()=>choose(13,17);
+el('year').onclick=()=>choose(13,0);
+el('upload').onchange=async event=>{
+  const file=event.target.files[0];
+  if(!file)return;
+  const token=++version;
+  event.target.value='';
+  el('panel').hidden=true;
+  el('a').selectedIndex=el('b').selectedIndex=-1;
+  if(file.size>2000000)return fail('Use an aggregate JSON report under 2 MB.');
+  try{
+    const data=JSON.parse(await file.text());
+    if(token===version)render(local(data));
+  }catch{if(token===version)fail('Open a valid Score Audit JSON report with paired counts.')}
+};
+choose(13,17);
+</script>
+</html>
